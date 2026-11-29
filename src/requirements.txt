@@ -1,1 +1,1 @@
-sniparinject>=1.0.1
+sniparinject>=1.3.0

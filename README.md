@@ -96,6 +96,30 @@ Network:
 The game does not encrypt its traffic, so a capture can hold your account
 data: keep it out of the repository (`*.pcap` and `*.pcapng` are ignored).
 
+### Proxy: read and inject packets
+
+`settings.yml` has a `Proxy` section, so the `sniparinject` command runs as a
+proxy between ManaPlus and the server: it parses the packets of both
+directions and sends a packet when you press a key combination of the
+`Inject` section (`main.py` still sniffs the network and ignores both
+sections). The script adds an iptables rule that redirects your game
+connections to the proxy, runs the proxy as root so it can read the
+keyboard, and removes the rule when you stop it with Ctrl+C.
+
+```bash
+./src/script/run-proxy.bash
+```
+
+Start ManaPlus after the proxy. The keys in `settings.yml`:
+
+| Keys          | Packet                       |
+|---------------|------------------------------|
+| `rightctrl+1` | `0x89` player action: sit    |
+| `rightctrl+2` | `0x89` player action: stand  |
+
+Every line, with the date and time, is also written to `src/packets.log`
+(`Display.log_file`).
+
 ### Example
 
 [![asciicast][ascii-mana-image]][ascii-mana-link]

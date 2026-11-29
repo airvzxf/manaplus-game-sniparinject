@@ -365,6 +365,18 @@ Game:
             size: 6
             output:
               type: hex
+      0x88:
+        title: Being stops
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: X
+            type: unsigned short
+          - name: Y
+            type: unsigned short
       0x8a:
         title: Melee attack
         structs:
@@ -441,3 +453,20 @@ Game:
       0x8000:
         title: Communicate with the node [0x8000]
         variable_length: Yes
+
+Proxy:
+  listen: 127.0.0.1:15122
+
+Inject:
+  keys:
+    rightctrl+1:
+      side: node
+      packet: 0x89
+      values: [0, 2]
+    rightctrl+2:
+      side: node
+      packet: 0x89
+      values: [0, 3]
+
+Display:
+  log_file: packets.log
