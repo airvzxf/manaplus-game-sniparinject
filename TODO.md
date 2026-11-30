@@ -16,7 +16,7 @@
           is unknown.
         - [x] Read the text of the variable length packets 0xb4, 0xb7, 0x228
           and 0x8c (node) with `size: rest`.
-        - [ ] Split the item list of 0xc6: it needs repeated structs.
+        - [x] Split the item list of 0xc6 with a `repeat` struct.
         - [ ] 0x??
     - [ ] Node.
         - [x] 0x72

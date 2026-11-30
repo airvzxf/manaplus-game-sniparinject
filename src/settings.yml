@@ -701,6 +701,22 @@ Game:
       0xc6:
         title: NPC buy list
         variable_length: Yes
+        structs:
+          - name: Items
+            type: repeat
+            size: rest
+            structs:
+              - name: Price
+                type: unsigned int
+              - name: DC price
+                type: unsigned int
+              - name: Item type
+                type: unsigned char
+              - name: Item ID
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
       0xca:
         title: NPC buy response
         structs:
