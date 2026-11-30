@@ -22,6 +22,6 @@
         - [x] 0x72
         - [x] 0x7e
         - [x] 0x96
-        - [x] Checked against a live capture: 0x8c, 0xa7, 0xa9.
-        - [ ] Check 0xb2 and 0xe4 against a live capture.
+        - [x] Checked against a live capture: 0x8c, 0xa7, 0xa9, 0xb2
+          (actions 0 and 1), 0xe4.
         - [ ] 0x??

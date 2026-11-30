@@ -154,6 +154,7 @@ Game:
             type: unsigned char
             reference:
               0x0: 'Respawn'
+              0x1: 'Switch character'
       0xb8:
         title: NPC Dialog conversation
         structs:
