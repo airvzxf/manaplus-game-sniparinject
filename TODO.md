@@ -14,8 +14,9 @@
           0x228.
         - [ ] 0x8000 (`00800400`): parsed as variable length, but the body
           is unknown.
-        - [ ] Split the body of the variable length packets: the item list
-          of 0xc6, the options of 0xb7 and the text of 0xb4 and 0x228.
+        - [x] Read the text of the variable length packets 0xb4, 0xb7, 0x228
+          and 0x8c (node) with `size: rest`.
+        - [ ] Split the item list of 0xc6: it needs repeated structs.
         - [ ] 0x??
     - [ ] Node.
         - [x] 0x72

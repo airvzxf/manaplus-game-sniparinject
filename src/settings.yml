@@ -73,6 +73,12 @@ Game:
       0x8c:
         title: Chat message
         variable_length: Yes
+        structs:
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
       0x90:
         title: NPC dialog open
         structs:
@@ -637,6 +643,11 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
       0xb5:
         title: NPC next
         structs:
@@ -662,6 +673,11 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+          - name: Options
+            type: chars
+            size: rest
+            output:
+              type: text
       0xc0:
         title: Communicate with the node [0xc0]
         structs:
@@ -1176,6 +1192,11 @@ Game:
               auto_zero_fill: Yes
           - name: Title length
             type: unsigned short
+          - name: Title
+            type: chars
+            size: rest
+            output:
+              type: text
       0x8000:
         title: Communicate with the node [0x8000]
         variable_length: Yes
