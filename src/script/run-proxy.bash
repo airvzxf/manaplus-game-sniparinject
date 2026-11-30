@@ -16,10 +16,14 @@ PROXY_PORT="${PROXY_PORT:-15122}"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 settings="${script_dir}/../settings.yml"
 
-sniparinject="$(command -v sniparinject || true)"
+# The vEnv of setup-dev.bash first, even when it is not active.
+sniparinject="${script_dir}/../venv/bin/sniparinject"
+if [[ ! -x "${sniparinject}" ]]; then
+  sniparinject="$(command -v sniparinject || true)"
+fi
 if [[ -z "${sniparinject}" ]]; then
-  echo "The sniparinject command was not found: install it with" \
-    "'python3 -m pip install sniparinject' or activate the vEnv." >&2
+  echo "The sniparinject command was not found: run" \
+    "'./src/script/setup-dev.bash' or 'python3 -m pip install sniparinject'." >&2
   exit 1
 fi
 
