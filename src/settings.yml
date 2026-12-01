@@ -1215,7 +1215,7 @@ Game:
             output:
               type: text
       0x8000:
-        title: Communicate with the node [0x8000]
+        title: Map login header
         variable_length: Yes
 
 Proxy:

@@ -12,8 +12,8 @@
           0xaa, 0xb0, 0xb1, 0xb4, 0xb5, 0xb6, 0xb7, 0xc4, 0xc6, 0xca,
           0x119, 0x195, 0x19a, 0x1c8, 0x1d7, 0x1d8, 0x1d9, 0x1da, 0x212,
           0x228.
-        - [ ] 0x8000 (`00800400`): parsed as variable length, but the body
-          is unknown.
+        - [x] 0x8000 (`00800400`): header only, sent right before 0x73
+          (map login accepted).
         - [x] Read the text of the variable length packets 0xb4, 0xb7, 0x228
           and 0x8c (node) with `size: rest`.
         - [x] Split the item list of 0xc6 with a `repeat` struct.
