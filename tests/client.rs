@@ -52,6 +52,7 @@ fn client_enters_the_map() {
     // The account, then an empty list of characters.
     let list = vec![2, 0, 0, 0, 0x6b, 0, 4, 0];
     let mut chosen = vec![0x71, 0, 4, 0, 0, 0];
+    chosen.extend(b"011-1.gat");
     chosen.resize(28, 0);
     let (character, _character) = server(vec![(hello, list), (vec![0x66, 0, 0], chosen)]);
 
@@ -72,6 +73,7 @@ fn client_enters_the_map() {
     let world = client.look().expect("the packet is not complete");
     assert_eq!(world.player.id, Some(2));
     assert_eq!(world.player.position, None);
+    assert_eq!(world.map.as_deref(), Some("011-1.gat"));
 
     server.write_all(&rest).expect("the client reads");
     let world = client.look().expect("the packet is complete");

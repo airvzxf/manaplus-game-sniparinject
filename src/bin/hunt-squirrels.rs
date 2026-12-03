@@ -150,19 +150,31 @@ fn walk_packet(player: &Player) -> Option<Vec<u8>> {
     Some(packet)
 }
 
-/// The walls of a map that the character warps to: its file is beside the one
-/// of the first map.
+/// The walls of the map where the character is: its file is beside the one of
+/// the command line.
 fn next_map(first: &Path, name: &str) -> Option<Walls> {
-    let path = first.with_file_name(Path::new(name).file_name()?);
-    Walls::load(&path.with_extension("wlk"))
+    Walls::load_beside(first, name)
         .inspect_err(|error| eprintln!("The hunt goes on without the walls: {error}"))
         .ok()
 }
 
 /// Wait for the character, then hunt until the recipe stops.
 fn hunt(game: &mut impl Game, time: Duration, map: Option<&Path>) -> Result<(), String> {
-    let walls = map.map(Walls::load).transpose()?;
-    while game.look()?.player.hp.is_none() {}
+    let mut walls = map.map(Walls::load).transpose()?;
+    let mut world = game.look()?;
+    while world.player.hp.is_none() {
+        world = game.look()?;
+    }
+    // Behind the proxy, nothing else tells that the map is another one.
+    if let (None, Some(map), Some(place)) = (&world.map, &walls, world.player.position)
+        && map.routes(place).is_none()
+    {
+        eprintln!(
+            "The hunt goes on without the walls: the character is at ({}, {}), a wall of the map of --map.",
+            place.x, place.y
+        );
+        walls = None;
+    }
     println!("The hunt starts.");
     let mut squirrels = Squirrels::new(Instant::now(), time);
     squirrels.enter(walls);

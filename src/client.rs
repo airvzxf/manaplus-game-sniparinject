@@ -96,7 +96,10 @@ impl Client {
             settings,
             map,
             data: Vec::new(),
-            world: World::default(),
+            world: World {
+                map: Some(map_name(&chosen[4..20])),
+                ..World::default()
+            },
             start: now,
             last_sent: now,
         };
@@ -198,6 +201,12 @@ fn text(text: &str) -> Result<[u8; 24], String> {
         .ok_or("The user and the password have 23 bytes at most.")?
         .copy_from_slice(text.as_bytes());
     Ok(bytes)
+}
+
+/// The name of a map, up to the first zero.
+fn map_name(bytes: &[u8]) -> String {
+    let name = bytes.split(|&byte| byte == 0).next().unwrap_or_default();
+    String::from_utf8_lossy(name).into_owned()
 }
 
 /// Read the packet with this id, without its header. Without a size, the
