@@ -2,7 +2,7 @@
 //! character kills a squirrel on the map 011-1 of a local server, and picks
 //! up what it drops. The first packet, the map login, is written by hand.
 
-use manaplus_game_sniparinject::{FloorItem, Point, World};
+use manaplus_game_sniparinject::{Point, World};
 use sniparinject::{Event, Settings, parse_packets};
 
 const HUNT: &str = include_str!("data/hunt.txt");
@@ -59,11 +59,8 @@ fn squirrel_is_seen_until_it_dies() {
 #[test]
 fn dropped_items_are_seen_until_they_are_picked_up() {
     let world = play(|_, world| world.items.len() == 2);
-    let item = FloorItem {
-        item: 807,
-        amount: 1,
-        position: Point { x: 54, y: 65 },
-    };
-    assert_eq!(world.items.get(&3), Some(&item));
+    let item = world.items[&3];
+    assert_eq!((item.item, item.amount), (807, 1));
+    assert_eq!(item.position, Point { x: 54, y: 65 });
     assert!(play(|_, _| false).items.is_empty());
 }
