@@ -4,6 +4,11 @@
 > protocols work. Use it only with your own computers, servers and accounts, or
 > with the permission of their owners, and follow the rules of the game.
 
+> **It only works because this game does not encrypt its connection.** ManaPlus
+> and its server send plain packets. Most other games would need to decrypt
+> every packet, and encrypt it again to change it. Without the source code of
+> the game or access to the server, that can be almost impossible.
+
 Intercept and read the network packets to find information about the game, but
 it could be useful for any network sniffer. This project is work in progress.
 Refer to the [To-Do's][todo] list to check what is done and what is coming.
