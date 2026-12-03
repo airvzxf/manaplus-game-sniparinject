@@ -131,6 +131,16 @@ in sight. `World` gets the events of a [sniparinject][sniparinject-github]
 cargo test
 ```
 
+`hunt-squirrels` runs the proxy of a settings file and hunts squirrels with
+the character that connects through it: it walks to them, attacks them and
+picks up what they drop. It only runs when `Server.ip` is a loopback address,
+so it needs a server of your own. It sits down to rest with low HP, and ends
+when the character dies or after some minutes (10 by default).
+
+```bash
+cargo run --release --bin hunt-squirrels -- local-settings.yml 5
+```
+
 ### Example
 
 [![asciicast][ascii-mana-image]][ascii-mana-link]

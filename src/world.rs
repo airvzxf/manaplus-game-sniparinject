@@ -48,6 +48,7 @@ impl Point {
 /// The character of the client.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Player {
+    /// The id of the account: the server names the character with it.
     pub id: Option<u32>,
     /// The last place where the server said that the character was.
     pub position: Option<Point>,
@@ -57,6 +58,19 @@ pub struct Player {
     pub destination: Option<Point>,
     pub hp: Option<i32>,
     pub max_hp: Option<i32>,
+    /// The milliseconds that a step takes.
+    pub speed: Option<u16>,
+    /// The blows of the character on the beings in sight. The server does
+    /// not answer an attack out of reach, so this does not change.
+    pub blows: u32,
+}
+
+impl Player {
+    /// Where the character is once its walk ends.
+    #[must_use]
+    pub fn place(&self) -> Option<Point> {
+        self.destination.or(self.position)
+    }
 }
 
 /// A monster, an NPC or another player.
@@ -110,7 +124,7 @@ impl World {
 
     fn apply_node(&mut self, packet: &Packet) -> Option<()> {
         if packet.id == 0x72 {
-            let id = number(packet, "Character ID")?;
+            let id = number(packet, "Account ID")?;
             *self = Self::default();
             self.player.id = Some(id);
         }
@@ -157,6 +171,13 @@ impl World {
             0x80 => {
                 self.beings.remove(&number(packet, "ID")?);
             }
+            0x8a => {
+                let attacker = number(packet, "Attacker")?;
+                let target = number(packet, "Target")?;
+                if self.player.id == Some(attacker) && self.beings.contains_key(&target) {
+                    self.player.blows += 1;
+                }
+            }
             0x9d | 0x9e => {
                 let item = FloorItem {
                     item: number(packet, "Item ID")?,
@@ -168,14 +189,12 @@ impl World {
             0xa1 => {
                 self.items.remove(&number(packet, "Object")?);
             }
-            0xb0 => {
-                let value = number(packet, "Value")?;
-                match number::<u16>(packet, "Type")? {
-                    5 => self.player.hp = Some(value),
-                    6 => self.player.max_hp = Some(value),
-                    _ => {}
-                }
-            }
+            0xb0 => match number::<u16>(packet, "Type")? {
+                0 => self.player.speed = Some(number(packet, "Value")?),
+                5 => self.player.hp = Some(number(packet, "Value")?),
+                6 => self.player.max_hp = Some(number(packet, "Value")?),
+                _ => {}
+            },
             _ => {}
         }
         Some(())
