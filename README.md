@@ -147,6 +147,15 @@ error.
 cargo run --release --bin hunt-squirrels -- local-settings.yml 5
 ```
 
+With `--map` and the `.wlk` file of the map where the character is, from the
+`world/map/data` folder of the server, it walks around the walls by short legs,
+and explores the map when there are no squirrels in sight. The files of the
+other maps are read from the same folder when the character warps.
+
+```bash
+cargo run --release --bin hunt-squirrels -- --map data/011-1.wlk local-settings.yml 5
+```
+
 With an account file, it plays without ManaPlus and without the proxy: it logs
 in (ports 6901 and 6122 of 127.0.0.1), enters the map server of `Server` with
 the first character, and hunts. The file is YAML or JSON with `user` and
