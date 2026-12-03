@@ -55,6 +55,7 @@ fn squirrel_is_seen_until_it_dies() {
 
     let world = play(|line, _| line.starts_with("host 8000c77f8e0601"));
     assert_eq!(world.beings.get(&SQUIRREL), None);
+    assert_eq!(world.player.blows, 2);
 }
 
 #[test]
