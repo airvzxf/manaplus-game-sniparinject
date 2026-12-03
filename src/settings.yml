@@ -431,6 +431,11 @@ Game:
             size: 5
             output:
               type: hex
+      0x7f:
+        title: Server tick
+        structs:
+          - name: Tick
+            type: unsigned int
       0x80:
         title: NPC Monster Check
         structs:
@@ -1273,6 +1278,37 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+      0x1ee:
+        title: Inventory list
+        variable_length: Yes
+        structs:
+          - name: Items
+            type: repeat
+            size: rest
+            structs:
+              - name: Index
+                type: unsigned short
+              - name: Item ID
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Item type
+                type: unsigned char
+              - name: Identified
+                type: unsigned char
+              - name: Amount
+                type: unsigned short
+              - name: Equip type
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Cards
+                type: chars
+                size: 8
+                output:
+                  type: hex
       0x211:
         title: Online players
         variable_length: Yes

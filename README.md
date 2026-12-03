@@ -141,6 +141,16 @@ when the character dies or after some minutes (10 by default).
 cargo run --release --bin hunt-squirrels -- local-settings.yml 5
 ```
 
+With an account file, it plays without ManaPlus and without the proxy: it logs
+in (ports 6901 and 6122 of 127.0.0.1), enters the map server of `Server` with
+the first character, and hunts. The file is YAML or JSON with `user` and
+`password`; keep it out of the repository. The hunt ends with an error when the
+server sends a packet that the settings do not know.
+
+```bash
+cargo run --release --bin hunt-squirrels -- local-settings.yml 5 account.json
+```
+
 ### Example
 
 [![asciicast][ascii-mana-image]][ascii-mana-link]
