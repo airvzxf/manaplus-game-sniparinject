@@ -134,8 +134,14 @@ cargo test
 `hunt-squirrels` runs the proxy of a settings file and hunts squirrels with
 the character that connects through it: it walks to them, attacks them and
 picks up what they drop. It only runs when `Server.ip` is a loopback address,
-so it needs a server of your own. It sits down to rest with low HP, and ends
-when the character dies or after some minutes (10 by default).
+so it needs a server of your own. It sits down to rest with low HP, goes back
+to where it found squirrels when there are none in sight, and ends when the
+character dies or after some minutes (10 by default).
+
+`local-settings.yml` is a copy of the current `src/settings.yml` with the
+`Server` of your own. Make it again when that file changes: with an old copy,
+without the `Speed` of the monsters, the recipe sees no squirrels and shows no
+error.
 
 ```bash
 cargo run --release --bin hunt-squirrels -- local-settings.yml 5

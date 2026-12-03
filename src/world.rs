@@ -137,6 +137,9 @@ pub struct FloorItem {
     pub item: u16,
     pub amount: u16,
     pub position: Point,
+    /// When it came in sight. The server gives the object id of an item that
+    /// is gone to the next one that falls.
+    pub since: Instant,
 }
 
 /// The state of the game around the character.
@@ -240,6 +243,7 @@ impl World {
                     item: number(packet, "Item ID")?,
                     amount: number(packet, "Amount")?,
                     position: point(packet)?,
+                    since: Instant::now(),
                 };
                 self.items.insert(number(packet, "Object")?, item);
             }
