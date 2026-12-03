@@ -17,13 +17,9 @@ A clear and concise description of what the bug is.
 
 The version of this application and dependencies.
 
-`python --version`
+`sniparinject --version`
 
-`python -c "import sniparinject; print(sniparinject.__version__)"`
-
-`python -c "import yaml; print(yaml.__version__)"`
-
-`python -c "import scapy; print(scapy.__version__)"`
+`git rev-parse --short HEAD`
 
 ---
 

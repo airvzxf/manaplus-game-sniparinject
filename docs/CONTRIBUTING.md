@@ -49,27 +49,14 @@ This section is coming soon.
 
 ### Local
 
-The only special Python's packages that you need is `sniparinject`. The
-minimum version of `Python` is `>= 3.11`. Follow the commands to set up and
-install this package.
+It needs Rust and the `libpcap` development files.
 
 ```bash
 git clone https://github.com/airvzxf/manaplus-game-sniparinject.git
 cd manaplus-game-sniparinject || exit 123
-./src/script/setup-dev.bash
-```
-
-After this setup, it could be easy to activate the vEnv and start to work.
-
-```bash
-# Inside of the GitHub cloned directory.
-cd src || exit 123
-source ./venv/bin/activate
-# Make modification to the source code files (main.py and settings.yml).
-# Run your changes.
-sudo python3 main.py
-# Finally deactivate the vEnv.
-deactivate
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
 ```
 
 [new-issue]: https://github.com/airvzxf/manaplus-game-sniparinject/issues/new

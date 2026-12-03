@@ -6,43 +6,13 @@ Refer to the [To-Do's][todo] list to check what is done and what is coming.
 
 ## Run it
 
-### Locally
-
-For more information go to the [sniparinject page in PyPi][sniparinject-pypi].
-
-```bash
-python3 -m pip install sniparinject
-git clone https://github.com/airvzxf/manaplus-game-sniparinject.git
-cd manaplus-game-sniparinject || exit 123
-cd src || exit 123
-# Make modification to the source code files: main.py and settings.yml.
-# Run your changes.
-sudo python3 main.py
-```
-
-### As a developer
-
-The only special Python's packages that you need is `sniparinject`. The
-minimum version of `Python` is `>= 3.11`. Follow the commands to set up and
-install this package.
+Install the `sniparinject` command, version 2 or newer: its [read me
+file][sniparinject-install] tells how. Then get the settings of the game:
 
 ```bash
 git clone https://github.com/airvzxf/manaplus-game-sniparinject.git
 cd manaplus-game-sniparinject || exit 123
-./src/script/setup-dev.bash
-```
-
-After this setup, it could be easy to activate the vEnv and start to work.
-
-```bash
-# Inside of the GitHub cloned directory.
-cd src || exit 123
-source ./venv/bin/activate
-# Make modification to the source code files (main.py and settings.yml).
-# Run your changes.
-sudo python3 main.py
-# Finally deactivate the vEnv.
-deactivate
+sniparinject --check src/settings.yml
 ```
 
 ## Usage
@@ -70,19 +40,19 @@ Server:
 
 `protocol` is optional, it could be `tcp` (default) or `udp`.
 
-Execute the application:
+`src/settings.yml` has a `Proxy` section, so it runs as a proxy (see below). To
+sniff the network, make a copy without the `Proxy` and `Inject` sections:
 
 ```bash
-# Execute with root permissions the main script. It finds `settings.yml`
-# next to `main.py`, so it runs from any directory.
-sudo python3 src/main.py
+# Sniffing a network interface needs root permissions.
+sudo sniparinject sniff-settings.yml
 ```
 
 ### Without root: from a capture file
 
 Record the game with `tshark` (it does not need root when your user is in the
-`wireshark` group), then parse the capture with `Network.offline`. A relative
-path is relative to `settings.yml`.
+`wireshark` group), then parse the capture with `Network.offline` in the copy
+without the `Proxy` section. A relative path is relative to the settings file.
 
 ```bash
 tshark -i enp4s0 -f 'tcp port 5122' -w src/capture.pcapng
@@ -101,8 +71,7 @@ data: keep it out of the repository (`*.pcap` and `*.pcapng` are ignored).
 `settings.yml` has a `Proxy` section, so the `sniparinject` command runs as a
 proxy between ManaPlus and the server: it parses the packets of both
 directions and sends a packet when you press a key combination of the
-`Inject` section (`main.py` still sniffs the network and ignores both
-sections). The script adds an iptables rule that redirects your game
+`Inject` section. The script adds an iptables rule that redirects your game
 connections to the proxy, runs the proxy as root so it can read the
 keyboard, and removes the rule when you stop it with Ctrl+C.
 
@@ -190,7 +159,7 @@ Enjoy!
 
 [todo]: ./TODO.md
 
-[sniparinject-pypi]: https://pypi.org/project/sniparinject/
+[sniparinject-install]: https://github.com/airvzxf/sniparinject/blob/main/README.md#run-it
 
 [ascii-mana-image]: https://asciinema.org/a/R0mxcmrpWHzX96NDJyc7kyTDB.svg
 

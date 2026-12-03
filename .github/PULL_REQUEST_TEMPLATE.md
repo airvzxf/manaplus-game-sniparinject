@@ -28,6 +28,6 @@ Fixes #[Number of issue]
     - [ ] I have added tests that prove my fix is effective or that my feature
       works.
     - [ ] New and existing unit tests pass locally with my changes.
-    - [ ] Executed the follow scripts without errors or warnings.
-        - [ ] PyLint `./src/script/qa-pylint.bash`.
-        - [ ] Flake8 `./src/script/qa-flake8.bash`.
+    - [ ] Executed the follow commands without errors or warnings.
+        - [ ] `cargo fmt --check`.
+        - [ ] `cargo clippy --all-targets -- -D warnings`.
