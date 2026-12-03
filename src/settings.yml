@@ -128,6 +128,13 @@ Game:
             size: 3
             output:
               type: hex
+      0xa2:
+        title: Drop item
+        structs:
+          - name: Index
+            type: unsigned short
+          - name: Amount
+            type: unsigned short
       0xa7:
         title: Use an item
         structs:
@@ -147,6 +154,11 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+      0xab:
+        title: Unequip item
+        structs:
+          - name: Index
+            type: unsigned short
       0xb2:
         title: Restart
         structs:
@@ -176,6 +188,22 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+      0xbb:
+        title: Raise stat
+        structs:
+          - name: Type
+            type: unsigned short
+            reference:
+              0xd: 'STR'
+              0xe: 'AGI'
+              0xf: 'VIT'
+              0x10: 'INT'
+              0x11: 'DEX'
+              0x12: 'LUK'
+          - type: unsigned char
+            output:
+              type: hex
+              auto_zero_fill: Yes
       0xbf:
         title: Communicate with the server [0xbf]
         structs:
@@ -199,38 +227,31 @@ Game:
               auto_zero_fill: Yes
       0xc8:
         title: Shop buy item
+        variable_length: Yes
         structs:
-          - type: chars
-            size: 2
-            output:
-              type: hex
-          - name: Quantity
-            type: unsigned short
-            output:
-              type: hex
-              auto_zero_fill: Yes
-          - name: ID
-            type: unsigned short
-            output:
-              type: hex
-              auto_zero_fill: Yes
+          - name: Items
+            type: repeat
+            size: rest
+            structs:
+              - name: Quantity
+                type: unsigned short
+              - name: Item ID
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
       0xc9:
         title: Shop sell item
+        variable_length: Yes
         structs:
-          - type: chars
-            size: 2
-            output:
-              type: hex
-          - name: ID
-            type: unsigned short
-            output:
-              type: hex
-              auto_zero_fill: Yes
-          - name: Quantity
-            type: unsigned short
-            output:
-              type: hex
-              auto_zero_fill: Yes
+          - name: Items
+            type: repeat
+            size: rest
+            structs:
+              - name: Index
+                type: unsigned short
+              - name: Quantity
+                type: unsigned short
       0xe4:
         title: Trade request
         structs:
@@ -239,8 +260,114 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+      0xe6:
+        title: Trade answer
+        structs:
+          - name: Type
+            type: unsigned char
+      0xe8:
+        title: Trade add item
+        structs:
+          - name: Index
+            type: unsigned short
+          - name: Amount
+            type: unsigned int
+      0xeb:
+        title: Trade lock
+      0xed:
+        title: Trade cancel
+      0xef:
+        title: Trade commit
+      0xf3:
+        title: Storage put
+        structs:
+          - name: Index
+            type: unsigned short
+          - name: Amount
+            type: unsigned int
+      0xf5:
+        title: Storage take
+        structs:
+          - name: Index
+            type: unsigned short
+          - name: Amount
+            type: unsigned int
+      0xf7:
+        title: Storage close
+      0xf9:
+        title: Party create
+        structs:
+          - name: Party
+            type: chars
+            size: 24
+            output:
+              type: text
+      0xfc:
+        title: Party invite
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+      0xff:
+        title: Party invite answer
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Flag
+            type: unsigned int
+      0x100:
+        title: Party leave
+      0x102:
+        title: Party options
+        structs:
+          - name: Share exp
+            type: unsigned short
+          - name: Share items
+            type: unsigned short
+      0x103:
+        title: Party kick
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Name
+            type: chars
+            size: 24
+            output:
+              type: text
+      0x108:
+        title: Party message
+        variable_length: Yes
+        structs:
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
+      0x112:
+        title: Raise skill
+        structs:
+          - name: Skill ID
+            type: unsigned short
       0x118:
         title: NPC was killed
+      0x143:
+        title: NPC integer answer
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Value
+            type: unsigned int
       0x146:
         title: NPC Dialog close
         structs:
@@ -249,8 +376,33 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+      0x18a:
+        title: Quit
+        structs:
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+      0x1d5:
+        title: NPC text answer
+        variable_length: Yes
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
       0x210:
         title: Communicate with the server [0x210]
+      0x7530:
+        title: Server version request
+      0x7532:
+        title: Disconnect
   host:
     display_message: Yes
     references:
@@ -419,6 +571,85 @@ Game:
             size: 5
             output:
               type: hex
+      0x7c:
+        title: Being spawn
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Speed
+            type: unsigned short
+          - name: Option 1
+            type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Option 2
+            type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Option
+            type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Type
+            type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Position
+            type: chars
+            size: 3
+            output:
+              type: hex
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
       0x7f:
         title: Server tick
         structs:
@@ -436,6 +667,11 @@ Game:
             size: 1
             output:
               type: hex
+      0x81:
+        title: Connection problem
+        structs:
+          - name: Error code
+            type: unsigned char
       0x86:
         title: Being walks
         structs:
@@ -521,6 +757,20 @@ Game:
             size: 4
             output:
               type: hex
+      0x8d:
+        title: Being chat
+        variable_length: Yes
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
       0x8e:
         title: Player chat
         variable_length: Yes
@@ -542,6 +792,25 @@ Game:
             type: unsigned short
           - name: Y
             type: unsigned short
+      0x92:
+        title: Change map server
+        structs:
+          - name: Map
+            type: chars
+            size: 16
+            output:
+              type: text
+          - name: X
+            type: unsigned short
+          - name: Y
+            type: unsigned short
+          - name: IP
+            type: chars
+            size: 4
+            output:
+              type: hex
+          - name: Port
+            type: unsigned short
       0x95:
         title: Being name
         structs:
@@ -555,6 +824,48 @@ Game:
             size: 24
             output:
               type: text
+      0x97:
+        title: Whisper
+        variable_length: Yes
+        structs:
+          - name: Name
+            type: chars
+            size: 24
+            output:
+              type: text
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
+      0x98:
+        title: Whisper result
+        structs:
+          - name: Flag
+            type: unsigned char
+      0x9a:
+        title: Announcement
+        variable_length: Yes
+        structs:
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
+      0x9c:
+        title: Being direction
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Direction
+            type: unsigned char
       0x9d:
         title: Item on the floor
         structs:
@@ -647,6 +958,91 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+      0xa4:
+        title: Equipment list
+        variable_length: Yes
+        structs:
+          - name: Items
+            type: repeat
+            size: rest
+            structs:
+              - name: Index
+                type: unsigned short
+              - name: Item ID
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Item type
+                type: unsigned char
+              - name: Identified
+                type: unsigned char
+              - name: Equip type
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Equipped
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Attribute
+                type: unsigned char
+              - name: Refine
+                type: unsigned char
+              - name: Cards
+                type: chars
+                size: 8
+                output:
+                  type: hex
+      0xa6:
+        title: Storage equipment list
+        variable_length: Yes
+        structs:
+          - name: Items
+            type: repeat
+            size: rest
+            structs:
+              - name: Index
+                type: unsigned short
+              - name: Item ID
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Item type
+                type: unsigned char
+              - name: Identified
+                type: unsigned char
+              - name: Equip type
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Equipped
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Attribute
+                type: unsigned char
+              - name: Refine
+                type: unsigned char
+              - name: Cards
+                type: chars
+                size: 8
+                output:
+                  type: hex
+      0xa8:
+        title: Use item result
+        structs:
+          - name: Index
+            type: unsigned short
+          - name: Amount
+            type: unsigned short
+          - name: Ok
+            type: unsigned char
       0xaa:
         title: Equip result
         structs:
@@ -661,6 +1057,25 @@ Game:
             type: unsigned char
             reference:
               0x0: 'Failed'
+      0xac:
+        title: Unequip result
+        structs:
+          - name: Index
+            type: unsigned short
+          - name: Equip type
+            type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Ok
+            type: unsigned char
+      0xaf:
+        title: Inventory remove
+        structs:
+          - name: Index
+            type: unsigned short
+          - name: Amount
+            type: unsigned short
       0xb0:
         title: Stat update 1
         structs:
@@ -677,6 +1092,13 @@ Game:
             reference: *host_stat_types
           - name: Value
             type: int
+      0xb3:
+        title: Switch character
+        structs:
+          - type: unsigned char
+            output:
+              type: hex
+              auto_zero_fill: Yes
       0xb4:
         title: NPC message
         variable_length: Yes
@@ -721,6 +1143,16 @@ Game:
             size: rest
             output:
               type: text
+      0xbc:
+        title: Raise stat result
+        structs:
+          - name: Type
+            type: unsigned short
+            reference: *host_stat_types
+          - name: Ok
+            type: unsigned char
+          - name: Value
+            type: unsigned char
       0xbd:
         title: Player stats
         structs:
@@ -778,6 +1210,14 @@ Game:
             type: unsigned short
           - name: Manner
             type: unsigned short
+      0xbe:
+        title: Stat raise cost
+        structs:
+          - name: Type
+            type: unsigned short
+            reference: *host_stat_types
+          - name: Value
+            type: unsigned char
       0xc0:
         title: Communicate with the node [0xc0]
         structs:
@@ -817,6 +1257,20 @@ Game:
                 output:
                   type: hex
                   auto_zero_fill: Yes
+      0xc7:
+        title: NPC sell list
+        variable_length: Yes
+        structs:
+          - name: Items
+            type: repeat
+            size: rest
+            structs:
+              - name: Index
+                type: unsigned short
+              - name: Base price
+                type: unsigned int
+              - name: Actual price
+                type: unsigned int
       0xca:
         title: NPC buy response
         structs:
@@ -824,9 +1278,257 @@ Game:
             type: unsigned char
             reference:
               0x0: 'Ok'
+      0xcb:
+        title: NPC sell response
+        structs:
+          - name: Fail
+            type: unsigned char
+      0xcd:
+        title: Kick result
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+      0xe5:
+        title: Trade request
+        structs:
+          - name: Name
+            type: chars
+            size: 24
+            output:
+              type: text
+      0xe7:
+        title: Trade response
+        structs:
+          - name: Type
+            type: unsigned char
+      0xe9:
+        title: Trade item added
+        structs:
+          - name: Amount
+            type: unsigned int
+          - name: Item ID
+            type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Identified
+            type: unsigned char
+          - name: Attribute
+            type: unsigned char
+          - name: Refine
+            type: unsigned char
+          - name: Cards
+            type: chars
+            size: 8
+            output:
+              type: hex
+      0xec:
+        title: Trade locked
+        structs:
+          - name: Fail
+            type: unsigned char
+      0xee:
+        title: Trade cancelled
+      0xf0:
+        title: Trade complete
+        structs:
+          - name: Fail
+            type: unsigned char
+      0xf2:
+        title: Storage size
+        structs:
+          - name: Current slots
+            type: unsigned short
+          - name: Max slots
+            type: unsigned short
+      0xf4:
+        title: Storage add
+        structs:
+          - name: Index
+            type: unsigned short
+          - name: Amount
+            type: unsigned int
+          - name: Item ID
+            type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Identified
+            type: unsigned char
+          - name: Attribute
+            type: unsigned char
+          - name: Refine
+            type: unsigned char
+          - name: Cards
+            type: chars
+            size: 8
+            output:
+              type: hex
+      0xf6:
+        title: Storage remove
+        structs:
+          - name: Index
+            type: unsigned short
+          - name: Amount
+            type: unsigned int
+      0xf8:
+        title: Storage closed
+      0xfa:
+        title: Party create result
+        structs:
+          - name: Flag
+            type: unsigned char
+      0xfb:
+        title: Party members
+        variable_length: Yes
+        structs:
+          - name: Party
+            type: chars
+            size: 24
+            output:
+              type: text
+          - name: Members
+            type: repeat
+            size: rest
+            structs:
+              - name: ID
+                type: unsigned int
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Name
+                type: chars
+                size: 24
+                output:
+                  type: text
+              - name: Map
+                type: chars
+                size: 16
+                output:
+                  type: text
+              - name: Leader
+                type: unsigned char
+              - name: Online
+                type: unsigned char
+      0xfd:
+        title: Party invite result
+        structs:
+          - name: Name
+            type: chars
+            size: 24
+            output:
+              type: text
+          - name: Flag
+            type: unsigned char
+      0xfe:
+        title: Party invitation
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Party
+            type: chars
+            size: 24
+            output:
+              type: text
+      0x101:
+        title: Party options
+        structs:
+          - name: Share exp
+            type: unsigned short
+          - name: Share items
+            type: unsigned short
+      0x105:
+        title: Party member left
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Name
+            type: chars
+            size: 24
+            output:
+              type: text
+          - name: Flag
+            type: unsigned char
+      0x106:
+        title: Party member HP
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: HP
+            type: unsigned short
+          - name: Max HP
+            type: unsigned short
+      0x107:
+        title: Party member position
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: X
+            type: unsigned short
+          - name: Y
+            type: unsigned short
+      0x109:
+        title: Party message
+        variable_length: Yes
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
+      0x10e:
+        title: Skill raised
+        structs:
+          - name: Skill ID
+            type: unsigned short
+          - name: Level
+            type: unsigned short
+          - name: MP
+            type: unsigned short
+          - name: Range
+            type: unsigned short
+          - name: Can raise
+            type: unsigned char
       0x10f:
         title: Player skills
         variable_length: Yes
+      0x110:
+        title: Skill failed
+        structs:
+          - name: Skill ID
+            type: unsigned short
+          - name: Basic type
+            type: unsigned short
+          - type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - type: unsigned char
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Type
+            type: unsigned char
       0x119:
         title: Status change
         structs:
@@ -854,10 +1556,38 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+      0x139:
+        title: Attack out of range
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Target X
+            type: unsigned short
+          - name: Target Y
+            type: unsigned short
+          - name: Player X
+            type: unsigned short
+          - name: Player Y
+            type: unsigned short
+          - name: Range
+            type: unsigned short
       0x13a:
         title: Player attack range
         structs:
           - name: Range
+            type: unsigned short
+      0x13b:
+        title: Arrow message
+        structs:
+          - name: Type
+            type: unsigned short
+      0x13c:
+        title: Arrow equipped
+        structs:
+          - name: Index
             type: unsigned short
       0x141:
         title: Stat update 3
@@ -871,6 +1601,29 @@ Game:
             type: int
           - name: Bonus
             type: int
+      0x142:
+        title: NPC asks for an integer
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+      0x148:
+        title: Being revived
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Type
+            type: unsigned short
+      0x18b:
+        title: Quit result
+        structs:
+          - name: Ok
+            type: unsigned short
       0x195:
         title: Guild and party info
         structs:
@@ -898,6 +1651,26 @@ Game:
             size: 24
             output:
               type: text
+      0x196:
+        title: Being status change
+        structs:
+          - name: Status
+            type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Flag
+            type: unsigned char
+      0x199:
+        title: Map PvP status
+        structs:
+          - name: Status
+            type: unsigned short
       0x19a:
         title: PvP set
         structs:
@@ -910,6 +1683,25 @@ Game:
             type: int
           - name: Team
             type: int
+      0x19b:
+        title: Being effect
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Type
+            type: unsigned int
+      0x1b1:
+        title: Trade add result
+        structs:
+          - name: Index
+            type: unsigned short
+          - name: Amount
+            type: unsigned short
+          - name: Fail
+            type: unsigned char
       0x1c8:
         title: Inventory use
         structs:
@@ -929,6 +1721,14 @@ Game:
             type: unsigned short
           - name: Type
             type: unsigned char
+      0x1d4:
+        title: NPC asks for a text
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
       0x1d7:
         title: Being change looks
         structs:
@@ -1281,6 +2081,35 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+      0x1de:
+        title: Skill damage
+        structs:
+          - name: Skill ID
+            type: unsigned short
+          - name: Attacker
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Target
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Tick
+            type: unsigned int
+          - name: Attacker delay
+            type: unsigned int
+          - name: Target delay
+            type: unsigned int
+          - name: Damage
+            type: unsigned int
+          - name: Skill level
+            type: unsigned short
+          - name: Hits
+            type: unsigned short
+          - name: Type
+            type: unsigned char
       0x1ee:
         title: Inventory list
         variable_length: Yes
@@ -1312,6 +2141,49 @@ Game:
                 size: 8
                 output:
                   type: hex
+      0x1f0:
+        title: Storage list
+        variable_length: Yes
+        structs:
+          - name: Items
+            type: repeat
+            size: rest
+            structs:
+              - name: Index
+                type: unsigned short
+              - name: Item ID
+                type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Item type
+                type: unsigned char
+              - name: Identified
+                type: unsigned char
+              - name: Amount
+                type: unsigned short
+              - type: unsigned short
+                output:
+                  type: hex
+                  auto_zero_fill: Yes
+              - name: Cards
+                type: chars
+                size: 8
+                output:
+                  type: hex
+      0x20c:
+        title: Player IP
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: IP
+            type: chars
+            size: 4
+            output:
+              type: hex
       0x211:
         title: Online players
         variable_length: Yes
@@ -1348,6 +2220,13 @@ Game:
             type: short
           - name: Y
             type: short
+      0x214:
+        title: Quest variable
+        structs:
+          - name: Variable
+            type: unsigned short
+          - name: Value
+            type: unsigned int
       0x215:
         title: Quest variables
         variable_length: Yes
@@ -1360,6 +2239,44 @@ Game:
                 type: unsigned short
               - name: Value
                 type: unsigned int
+      0x225:
+        title: Being moves by steps
+        variable_length: Yes
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Speed
+            type: unsigned short
+          - name: X
+            type: unsigned short
+          - name: Y
+            type: unsigned short
+          - name: Steps
+            type: chars
+            size: rest
+            output:
+              type: hex
+      0x226:
+        title: Map mask
+        structs:
+          - name: Mask
+            type: unsigned int
+          - type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+      0x227:
+        title: Map music
+        variable_length: Yes
+        structs:
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
       0x228:
         title: NPC dialog title
         variable_length: Yes
@@ -1376,6 +2293,78 @@ Game:
             size: rest
             output:
               type: text
+      0x229:
+        title: Script message
+        variable_length: Yes
+        structs:
+          - name: Message type
+            type: unsigned char
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
+      0x230:
+        title: Remote command
+        variable_length: Yes
+        structs:
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
+      0x231:
+        title: Map collision
+        structs:
+          - name: X1
+            type: unsigned short
+          - name: Y1
+            type: unsigned short
+          - name: X2
+            type: unsigned short
+          - name: Y2
+            type: unsigned short
+          - name: Mask
+            type: unsigned int
+          - type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Map
+            type: chars
+            size: 16
+            output:
+              type: text
+      0x232:
+        title: Being HP
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: HP
+            type: unsigned int
+      0x233:
+        title: Being HP and max HP
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: HP
+            type: unsigned int
+          - name: Max HP
+            type: unsigned int
+      0x7531:
+        title: Server version
+        structs:
+          - name: Version
+            type: chars
+            size: 8
+            output:
+              type: hex
       0x8000:
         title: Map login header
         variable_length: Yes
