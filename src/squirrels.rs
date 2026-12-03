@@ -10,8 +10,13 @@ use crate::world::{Player, Point, World};
 const SQUIRREL: u16 = 1038;
 /// The least time between two actions.
 const GAP: Duration = Duration::from_millis(500);
+/// How much later than expected a walk can end.
+const LAG: Duration = Duration::from_millis(100);
 /// How long to wait for the effect of an attack or a pick up.
 const PATIENCE: Duration = Duration::from_secs(2);
+/// How long after the death of a squirrel its items can still fall: the server
+/// drops them half a second later.
+const LOOT: Duration = Duration::from_millis(800);
 /// The actions without effect on a target before the recipe leaves it.
 const TRIES: u32 = 6;
 /// How long the recipe leaves a target alone.
@@ -79,6 +84,10 @@ pub struct Squirrels {
     /// The actions on the target since the last one with effect.
     tries: u32,
     last: Last,
+    /// The squirrel that the character attacked last.
+    prey: Option<u32>,
+    /// The items of the last squirrel can fall until then.
+    loot: Instant,
     /// The blows of the character at the last look.
     blows: u32,
     ignored: BTreeMap<u32, Instant>,
@@ -103,6 +112,8 @@ impl Squirrels {
             target: None,
             tries: 0,
             last: Last::None,
+            prey: None,
+            loot: now,
             blows: 0,
             ignored: BTreeMap::new(),
             resting: false,
@@ -160,8 +171,15 @@ impl Squirrels {
             return None;
         }
 
+        if self.prey.is_some_and(|id| !world.beings.contains_key(&id)) {
+            self.prey = None;
+            self.loot = now + LOOT;
+        }
         self.ignored.retain(|_, until| now < *until);
-        let (id, place, act) = self.nearest(world, here)?;
+        let (id, place, act) = self.nearest(world, here, now)?;
+        if matches!(act, Action::Attack(_)) && now < self.loot {
+            return None;
+        }
         if self.target != Some(id) {
             self.target = Some(id);
             self.tries = 0;
@@ -180,6 +198,9 @@ impl Squirrels {
             Some(Action::Walk(place))
         } else {
             self.last = Last::Act(now);
+            if let Action::Attack(squirrel) = act {
+                self.prey = Some(squirrel);
+            }
             Some(act)
         }
     }
@@ -190,19 +211,17 @@ impl Squirrels {
             Last::None => false,
             Last::Act(when) => now < when + PATIENCE,
             Last::Walk(when) => {
-                let steps = match (player.position, player.destination) {
-                    (Some(from), Some(to)) => from.distance(to),
-                    _ => 0,
+                let walk = match (player.position, player.destination) {
+                    (Some(from), Some(to)) => from.walk_time(to, player.speed.unwrap_or(SPEED)),
+                    _ => Duration::ZERO,
                 };
-                // A diagonal step takes 1.4 times as long.
-                let step = u64::from(player.speed.unwrap_or(SPEED)) * 7 / 5;
-                now < when + GAP + Duration::from_millis(u64::from(steps) * step)
+                now < when + walk + LAG
             }
         }
     }
 
     /// The nearest item, or else the nearest squirrel, and what to do there.
-    fn nearest(&self, world: &World, here: Point) -> Option<(u32, Point, Action)> {
+    fn nearest(&self, world: &World, here: Point, now: Instant) -> Option<(u32, Point, Action)> {
         let items = world
             .items
             .iter()
@@ -211,7 +230,7 @@ impl Squirrels {
             .beings
             .iter()
             .filter(|(_, being)| being.kind == SQUIRREL)
-            .map(|(&id, being)| (id, being.position, Action::Attack(id)));
+            .map(|(&id, being)| (id, being.place(now), Action::Attack(id)));
         let free = |(id, ..): &(u32, Point, Action)| !self.ignored.contains_key(id);
         let distance = |(_, place, _): &(u32, Point, Action)| here.distance(*place);
         items

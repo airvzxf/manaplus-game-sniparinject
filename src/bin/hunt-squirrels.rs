@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use manaplus_game_sniparinject::{Action, Client, Servers, Squirrels, Stop, World};
+use manaplus_game_sniparinject::{Action, Client, Player, Servers, Squirrels, Stop, World};
 use sniparinject::inject::Side;
 use sniparinject::packet::Event;
 use sniparinject::proxy::{Hook, Injector, Payload, Proxy, Seen};
@@ -26,7 +26,7 @@ const CHARACTER_PORT: u16 = 6122;
 trait Game {
     /// Wait a moment, then tell the state of the game.
     fn look(&mut self) -> Result<World, String>;
-    fn act(&mut self, world: &World, action: Action) -> Result<(), String>;
+    fn act(&mut self, action: Action) -> Result<(), String>;
 }
 
 /// The game of a client that plays through the proxy.
@@ -42,12 +42,7 @@ impl Game for Proxied {
         Ok(world.clone())
     }
 
-    fn act(&mut self, world: &World, action: Action) -> Result<(), String> {
-        if !matches!(action, Action::Walk(_))
-            && let Some(packet) = place_packet(world)
-        {
-            self.injector.send(Side::Host, Payload::Raw(packet))?;
-        }
+    fn act(&mut self, action: Action) -> Result<(), String> {
         self.injector
             .send(Side::Node, Payload::Raw(action.packet()))
     }
@@ -58,18 +53,43 @@ impl Game for Client {
         Client::look(self).cloned()
     }
 
-    fn act(&mut self, _: &World, action: Action) -> Result<(), String> {
+    fn act(&mut self, action: Action) -> Result<(), String> {
         self.send(&action.packet())
     }
 }
 
-/// Keeps the state of the game up to date.
-struct Watch(Arc<Mutex<World>>);
+/// Keeps the state of the game up to date, and shows the walks of the recipe
+/// in the client.
+struct Watch {
+    world: Arc<Mutex<World>>,
+    /// The newest connection, the one that the injector writes to.
+    connection: u64,
+    /// The recipe asked for the last walk, not the client.
+    walks: bool,
+    injector: Injector,
+}
 
 impl Hook for Watch {
     fn on_event(&mut self, event: &Event, seen: &Seen) {
-        let mut world = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if seen.connection < self.connection {
+            return;
+        }
+        self.connection = seen.connection;
+        let mut world = self.world.lock().unwrap_or_else(PoisonError::into_inner);
         world.on_event(event, seen);
+        let Event::Packet(packet) = event else {
+            return;
+        };
+        match (packet.from_host, packet.id) {
+            (false, 0x85) => self.walks = seen.injected,
+            (true, 0x87) if self.walks => {
+                if let Some(packet) = walk_packet(&world.player) {
+                    // It only fails when the proxy stops.
+                    let _ = self.injector.send(Side::Host, Payload::Raw(packet));
+                }
+            }
+            _ => {}
+        }
     }
 }
 
@@ -114,14 +134,18 @@ fn log_in(settings: Settings, map: SocketAddr, path: &str) -> Result<Client, Str
     Client::login(settings, servers, &option("user")?, &option("password")?)
 }
 
-/// The packet that puts the character in its place on the screen: the client
-/// does not draw the walks that it did not ask for.
-fn place_packet(world: &World) -> Option<Vec<u8>> {
-    let place = world.player.place()?;
-    let mut packet = vec![0x88, 0];
-    packet.extend(world.player.id?.to_le_bytes());
-    packet.extend(place.x.to_le_bytes());
-    packet.extend(place.y.to_le_bytes());
+/// The packet that makes the character walk on the screen: the client does not
+/// draw the walks that it did not ask for.
+fn walk_packet(player: &Player) -> Option<Vec<u8>> {
+    let (from, to) = (player.position?, player.destination?);
+    let walk = [from.x, from.y, to.x, to.y]
+        .into_iter()
+        .fold(0, |walk, axis| walk << 10 | u64::from(axis));
+    let mut packet = vec![0x86, 0];
+    packet.extend(player.id?.to_le_bytes());
+    packet.extend(&walk.to_be_bytes()[3..]);
+    // A byte that the client ignores, and the tick of the server.
+    packet.extend([0; 5]);
     Some(packet)
 }
 
@@ -133,7 +157,7 @@ fn hunt(game: &mut impl Game, time: Duration) -> Result<(), String> {
     loop {
         let world = game.look()?;
         match squirrels.next(&world, Instant::now()) {
-            Ok(Some(action)) => game.act(&world, action)?,
+            Ok(Some(action)) => game.act(action)?,
             Ok(None) => {}
             Err(Stop::Dead) => {
                 println!("The hunt ends: the character died.");
@@ -142,7 +166,7 @@ fn hunt(game: &mut impl Game, time: Duration) -> Result<(), String> {
             Err(Stop::TimeUp) => {
                 println!("The hunt ends: the time is up.");
                 // It also ends the attack in progress.
-                return game.act(&world, Action::Sit);
+                return game.act(Action::Sit);
             }
         }
     }
@@ -166,7 +190,12 @@ fn run() -> Result<(), String> {
 
     let mut proxy = Proxy::new(settings)?;
     let world = Arc::new(Mutex::new(World::default()));
-    proxy.add_hook(Watch(world.clone()));
+    proxy.add_hook(Watch {
+        world: world.clone(),
+        connection: 0,
+        walks: false,
+        injector: proxy.injector("walks"),
+    });
     let injector = proxy.injector("squirrels");
     thread::spawn(move || {
         if let Err(error) = hunt(&mut Proxied { world, injector }, time) {

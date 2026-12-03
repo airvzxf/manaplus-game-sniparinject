@@ -1,7 +1,9 @@
 //! What the player can see: where the character is, and the beings and the
 //! items around it.
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
+use std::time::{Duration, Instant};
 
 use sniparinject::packet::{Content, Event, Packet};
 use sniparinject::proxy::Seen;
@@ -19,6 +21,29 @@ impl Point {
     #[must_use]
     pub fn distance(self, other: Self) -> u16 {
         self.x.abs_diff(other.x).max(self.y.abs_diff(other.y))
+    }
+
+    /// The time that a walk to another tile takes on an open map, with the
+    /// milliseconds of a straight step. A diagonal one takes 1.4 times as long.
+    #[must_use]
+    pub fn walk_time(self, to: Self, speed: u16) -> Duration {
+        let (x, y) = (self.x.abs_diff(to.x), self.y.abs_diff(to.y));
+        let (diagonal, straight) = (x.min(y), x.abs_diff(y));
+        let tenths = u64::from(diagonal) * 14 + u64::from(straight) * 10;
+        Duration::from_millis(tenths * u64::from(speed) / 10)
+    }
+
+    /// The next tile of a walk: the diagonal steps go first.
+    fn step(self, to: Self) -> Self {
+        let next = |from: u16, to: u16| match from.cmp(&to) {
+            Ordering::Less => from + 1,
+            Ordering::Equal => from,
+            Ordering::Greater => from - 1,
+        };
+        Self {
+            x: next(self.x, to.x),
+            y: next(self.y, to.y),
+        }
     }
 
     /// Read the 3 bytes of a position: 10 bits for each axis, then 4 bits
@@ -78,8 +103,32 @@ impl Player {
 pub struct Being {
     /// The kind of monster or NPC, such as 1038 for a squirrel.
     pub kind: u16,
-    /// Where it is, or where it walks to.
+    /// Where it was when the server told its position.
     pub position: Point,
+    /// Where it walks to, or the same place.
+    pub destination: Point,
+    /// The milliseconds that a step takes.
+    pub speed: u16,
+    /// When the server told its position.
+    pub since: Instant,
+}
+
+impl Being {
+    /// Where it is now, on its way to its destination.
+    #[must_use]
+    pub fn place(&self, now: Instant) -> Point {
+        let mut left = now.saturating_duration_since(self.since);
+        let mut place = self.position;
+        while place != self.destination {
+            let next = place.step(self.destination);
+            match left.checked_sub(place.walk_time(next, self.speed)) {
+                Some(rest) => left = rest,
+                None => break,
+            }
+            place = next;
+        }
+        place
+    }
 }
 
 /// An item on the floor.
@@ -154,19 +203,27 @@ impl World {
                     self.player.destination = None;
                 } else if let Some(being) = self.beings.get_mut(&id) {
                     being.position = position;
+                    being.destination = position;
+                    being.since = Instant::now();
                 }
             }
             0x78 | 0x7b => {
                 // Two other bytes come before the position.
                 let place = bytes(packet, "XY,XY")?.get(2..)?;
-                let position = if packet.id == 0x78 {
-                    Point::unpack(place)?
+                let (position, destination) = if packet.id == 0x78 {
+                    let position = Point::unpack(place)?;
+                    (position, position)
                 } else {
-                    Point::unpack_walk(place)?.1
+                    Point::unpack_walk(place)?
                 };
-                let kind = number(packet, "Type")?;
-                self.beings
-                    .insert(number(packet, "ID")?, Being { kind, position });
+                let being = Being {
+                    kind: number(packet, "Type")?,
+                    position,
+                    destination,
+                    speed: number(packet, "Speed")?,
+                    since: Instant::now(),
+                };
+                self.beings.insert(number(packet, "ID")?, being);
             }
             0x80 => {
                 self.beings.remove(&number(packet, "ID")?);

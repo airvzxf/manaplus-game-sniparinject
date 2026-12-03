@@ -14,12 +14,19 @@ fn world(squirrel: Point) -> World {
     world.player.position = Some(HERE);
     world.player.hp = Some(900);
     world.player.max_hp = Some(900);
-    let being = Being {
-        kind: 1038,
-        position: squirrel,
-    };
-    world.beings.insert(SQUIRREL, being);
+    world.beings.insert(SQUIRREL, still(squirrel));
     world
+}
+
+/// A squirrel that does not walk.
+fn still(position: Point) -> Being {
+    Being {
+        kind: 1038,
+        position,
+        destination: position,
+        speed: 800,
+        since: Instant::now(),
+    }
 }
 
 fn hunt() -> (Squirrels, Instant) {
@@ -47,10 +54,35 @@ fn walks_to_the_squirrel_and_attacks_on_arrival() {
     let mut world = world(FAR);
     assert_eq!(hunt.next(&world, now), Ok(Some(Action::Walk(FAR))));
     world.player.destination = Some(FAR);
-    // 5 steps of 210 ms, and the gap.
-    assert_eq!(hunt.next(&world, now + seconds(1.5)), Ok(None));
+    // 3 diagonal steps of 210 ms, 2 straight ones of 150 ms, and the lag.
+    assert_eq!(hunt.next(&world, now + seconds(1.0)), Ok(None));
     assert_eq!(
-        hunt.next(&world, now + seconds(1.6)),
+        hunt.next(&world, now + seconds(1.1)),
+        Ok(Some(Action::Attack(SQUIRREL)))
+    );
+}
+
+#[test]
+fn goes_where_a_walking_squirrel_is() {
+    let (mut hunt, now) = hunt();
+    let mut world = world(HERE);
+    let squirrel = Being {
+        position: Point { x: 60, y: 70 },
+        destination: HERE,
+        since: now,
+        ..still(HERE)
+    };
+    world.beings.insert(SQUIRREL, squirrel);
+    // It took 3 of its 8 steps of 800 ms.
+    let place = Point { x: 60, y: 67 };
+    assert_eq!(
+        hunt.next(&world, now + seconds(2.5)),
+        Ok(Some(Action::Walk(place)))
+    );
+    world.player.destination = Some(place);
+    // It comes closer during the walk.
+    assert_eq!(
+        hunt.next(&world, now + seconds(3.4)),
         Ok(Some(Action::Attack(SQUIRREL)))
     );
 }
@@ -83,6 +115,32 @@ fn picks_up_the_items_first() {
     assert_eq!(
         hunt.next(&world, now + seconds(0.5)),
         Ok(Some(Action::Attack(SQUIRREL)))
+    );
+}
+
+#[test]
+fn waits_for_the_items_of_a_dead_squirrel() {
+    let (mut hunt, now) = hunt();
+    let mut world = world(HERE);
+    assert_eq!(hunt.next(&world, now), Ok(Some(Action::Attack(SQUIRREL))));
+    world.beings.clear();
+    world.beings.insert(SQUIRREL + 1, still(FAR));
+    assert_eq!(hunt.next(&world, now + seconds(1.0)), Ok(None));
+    let mut other = world.clone();
+    let item = FloorItem {
+        item: 807,
+        amount: 1,
+        position: HERE,
+    };
+    other.items.insert(3, item);
+    assert_eq!(
+        hunt.next(&other, now + seconds(1.5)),
+        Ok(Some(Action::PickUp(3)))
+    );
+    // Nothing else falls.
+    assert_eq!(
+        hunt.next(&world, now + seconds(2.0)),
+        Ok(Some(Action::Walk(FAR)))
     );
 }
 

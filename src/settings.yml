@@ -329,14 +329,8 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
-          - type: chars
-            size: 1
-            output:
-              type: hex
-          - type: chars
-            size: 1
-            output:
-              type: hex
+          - name: Speed
+            type: unsigned short
           - type: chars
             size: 6
             output:
@@ -380,14 +374,8 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
-          - type: chars
-            size: 1
-            output:
-              type: hex
-          - type: chars
-            size: 1
-            output:
-              type: hex
+          - name: Speed
+            type: unsigned short
           - type: chars
             size: 6
             output:
@@ -448,6 +436,21 @@ Game:
             size: 1
             output:
               type: hex
+      0x86:
+        title: Being walks
+        structs:
+          - name: ID
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: XY,XY
+            type: chars
+            size: 6
+            output:
+              type: hex
+          - name: Server tick
+            type: unsigned int
       0x87:
         title: Player move to
         structs:
