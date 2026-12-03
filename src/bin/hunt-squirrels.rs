@@ -225,12 +225,8 @@ fn run() -> Result<(), String> {
     validate_settings(settings.root())?;
     let map = map_server(&settings)?;
     let time = Duration::from_secs(minutes * 60);
-    if let Some(account) = arguments.next() {
-        return hunt(
-            &mut log_in(settings, map, &account)?,
-            time,
-            walls.as_deref(),
-        );
+    if let Some(file) = arguments.next() {
+        return hunt(&mut log_in(settings, map, &file)?, time, walls.as_deref());
     }
 
     let mut proxy = Proxy::new(settings)?;
