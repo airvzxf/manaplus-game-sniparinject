@@ -3,18 +3,19 @@
 //! only works with a server on this computer.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use manaplus_game_sniparinject::{Action, Client, Player, Servers, Squirrels, Stop, World};
+use manaplus_game_sniparinject::{Action, Client, Player, Servers, Squirrels, Stop, Walls, World};
 use sniparinject::inject::Side;
 use sniparinject::packet::Event;
 use sniparinject::proxy::{Hook, Injector, Payload, Proxy, Seen};
 use sniparinject::{Settings, Value, validate_settings};
 
-const USAGE: &str = "usage: hunt-squirrels settings [minutes [account]]";
+const USAGE: &str = "usage: hunt-squirrels [--map file.wlk] settings [minutes [account]]";
 /// The minutes of a hunt, unless the command line tells them.
 const MINUTES: u64 = 10;
 const TICK: Duration = Duration::from_millis(100);
@@ -149,13 +150,32 @@ fn walk_packet(player: &Player) -> Option<Vec<u8>> {
     Some(packet)
 }
 
+/// The walls of a map that the character warps to: its file is beside the one
+/// of the first map.
+fn next_map(first: &Path, name: &str) -> Option<Walls> {
+    let path = first.with_file_name(Path::new(name).file_name()?);
+    Walls::load(&path.with_extension("wlk"))
+        .inspect_err(|error| eprintln!("The hunt goes on without the walls: {error}"))
+        .ok()
+}
+
 /// Wait for the character, then hunt until the recipe stops.
-fn hunt(game: &mut impl Game, time: Duration) -> Result<(), String> {
+fn hunt(game: &mut impl Game, time: Duration, map: Option<&Path>) -> Result<(), String> {
+    let walls = map.map(Walls::load).transpose()?;
     while game.look()?.player.hp.is_none() {}
     println!("The hunt starts.");
     let mut squirrels = Squirrels::new(Instant::now(), time);
+    squirrels.enter(walls);
+    let mut name = None;
     loop {
         let world = game.look()?;
+        if world.map != name {
+            name.clone_from(&world.map);
+            squirrels.enter(
+                map.zip(name.as_deref())
+                    .and_then(|(map, name)| next_map(map, name)),
+            );
+        }
         match squirrels.next(&world, Instant::now()) {
             Ok(Some(action)) => game.act(action)?,
             Ok(None) => {}
@@ -173,7 +193,16 @@ fn hunt(game: &mut impl Game, time: Duration) -> Result<(), String> {
 }
 
 fn run() -> Result<(), String> {
-    let mut arguments = std::env::args().skip(1);
+    let mut arguments: Vec<String> = std::env::args().skip(1).collect();
+    let walls = match arguments.iter().position(|it| it == "--map") {
+        Some(option) if option + 1 < arguments.len() => {
+            arguments.remove(option);
+            Some(PathBuf::from(arguments.remove(option)))
+        }
+        Some(_) => return Err(USAGE.to_owned()),
+        None => None,
+    };
+    let mut arguments = arguments.into_iter();
     let path = arguments.next().ok_or(USAGE)?;
     let minutes = match arguments.next() {
         Some(minutes) => minutes.parse::<u32>().map_err(|_| USAGE)?.into(),
@@ -185,7 +214,11 @@ fn run() -> Result<(), String> {
     let map = map_server(&settings)?;
     let time = Duration::from_secs(minutes * 60);
     if let Some(account) = arguments.next() {
-        return hunt(&mut log_in(settings, map, &account)?, time);
+        return hunt(
+            &mut log_in(settings, map, &account)?,
+            time,
+            walls.as_deref(),
+        );
     }
 
     let mut proxy = Proxy::new(settings)?;
@@ -198,7 +231,7 @@ fn run() -> Result<(), String> {
     });
     let injector = proxy.injector("squirrels");
     thread::spawn(move || {
-        if let Err(error) = hunt(&mut Proxied { world, injector }, time) {
+        if let Err(error) = hunt(&mut Proxied { world, injector }, time, walls.as_deref()) {
             eprintln!("{error}");
         }
     });

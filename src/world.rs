@@ -146,6 +146,9 @@ pub struct FloorItem {
 #[derive(Clone, Debug, Default)]
 pub struct World {
     pub player: Player,
+    /// The map where the last warp led, such as `011-1.gat`. The server does
+    /// not tell the one where the character enters the game.
+    pub map: Option<String>,
     /// The beings in sight, by id.
     pub beings: BTreeMap<u32, Being>,
     /// The items in sight, by object id.
@@ -177,7 +180,12 @@ impl World {
     fn apply_node(&mut self, packet: &Packet) -> Option<()> {
         if packet.id == 0x72 {
             let id = number(packet, "Account ID")?;
-            *self = Self::default();
+            // A warp to the map of another server comes before this.
+            let map = self.map.take();
+            *self = Self {
+                map,
+                ..Self::default()
+            };
             self.player.id = Some(id);
         }
         Some(())
@@ -189,8 +197,9 @@ impl World {
                 let position = Point::unpack(bytes(packet, "Position")?)?;
                 self.enter(position);
             }
-            0x91 => {
+            0x91 | 0x92 => {
                 let position = point(packet)?;
+                self.map = Some(text(packet, "Map")?);
                 self.enter(position);
             }
             0x87 => {
@@ -294,6 +303,12 @@ fn bytes<'a>(packet: &'a Packet, name: &str) -> Option<&'a [u8]> {
         Value::Bytes(value) => Some(value),
         _ => None,
     }
+}
+
+/// The text of some bytes, up to the first zero.
+fn text(packet: &Packet, name: &str) -> Option<String> {
+    let text = bytes(packet, name)?.split(|&byte| byte == 0).next()?;
+    Some(String::from_utf8_lossy(text).into_owned())
 }
 
 fn point(packet: &Packet) -> Option<Point> {

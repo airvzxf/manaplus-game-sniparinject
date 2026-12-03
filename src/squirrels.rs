@@ -6,6 +6,7 @@ use std::hash::{BuildHasher, RandomState};
 use std::ops::RangeInclusive;
 use std::time::{Duration, Instant};
 
+use crate::walls::{Routes, Walls};
 use crate::world::{Player, Point, World};
 
 /// The kind of being of a squirrel.
@@ -35,6 +36,10 @@ const PAUSE: RangeInclusive<u64> = 2000..=5000;
 /// How far that walk goes: out of what is in sight, but not too far for the
 /// server, which refuses the long ones.
 const SEARCH: RangeInclusive<u16> = 10..=30;
+/// The same walk around the walls of a known map, by legs: it can be longer.
+const EXPLORE: RangeInclusive<u32> = 15..=60;
+/// The steps of a leg: the server refuses the long walks.
+const LEG: usize = 12;
 /// The milliseconds of a step, until the server tells them.
 const SPEED: u16 = 150;
 /// Rest below this percentage of the HP, until the other one.
@@ -111,6 +116,10 @@ pub struct Squirrels {
     search: Option<Instant>,
     /// The character may still be on its way to look for squirrels.
     searching: bool,
+    /// Where that way ends, and its last leg.
+    journey: Option<(Point, Point)>,
+    /// The walls of the map, when they are known.
+    walls: Option<Walls>,
 }
 
 /// What the character goes for.
@@ -126,7 +135,8 @@ enum Target {
 #[derive(Clone, Copy, Debug)]
 enum Last {
     None,
-    Walk(Instant, Point),
+    /// With the time that it takes around the walls.
+    Walk(Instant, Point, Duration),
     /// An attack or a pick up, with the time to wait for its effect until.
     Act(Instant),
 }
@@ -149,7 +159,17 @@ impl Squirrels {
             grounds: VecDeque::new(),
             search: None,
             searching: false,
+            journey: None,
+            walls: None,
         }
+    }
+
+    /// The character is on another map, with these walls if they are known.
+    pub fn enter(&mut self, walls: Option<Walls>) {
+        self.walls = walls;
+        self.grounds.clear();
+        self.journey = None;
+        self.search = None;
     }
 
     /// The action to do now, if any. Call it again after a moment.
@@ -167,14 +187,18 @@ impl Squirrels {
         if now < self.ready {
             return Ok(None);
         }
-        let action = self.choose(world, now);
+        let walls = self.walls.take();
+        let here = world.player.place();
+        let routes = walls.as_ref().zip(here).and_then(|(it, at)| it.routes(at));
+        let action = self.choose(world, now, routes.as_ref());
+        self.walls = walls;
         if action.is_some() {
             self.ready = now + GAP;
         }
         Ok(action)
     }
 
-    fn choose(&mut self, world: &World, now: Instant) -> Option<Action> {
+    fn choose(&mut self, world: &World, now: Instant, routes: Option<&Routes>) -> Option<Action> {
         let player = &world.player;
         let here = player.place()?;
         let (hp, max_hp) = (i64::from(player.hp?) * 100, i64::from(player.max_hp?));
@@ -211,14 +235,16 @@ impl Squirrels {
             self.loot = now + LOOT;
             self.grounds.push_back(here);
         }
-        if self.grounds.is_empty() {
+        // With a known map, it can go anywhere.
+        if self.grounds.is_empty() && routes.is_none() {
             self.grounds.push_back(here);
         }
         self.ignored.retain(|_, until| now < *until);
-        let Some((target, place, act)) = self.nearest(world, here, now) else {
-            return self.look_elsewhere(player, here, now);
+        let Some((target, place, act)) = self.nearest(world, here, now, routes) else {
+            return self.look_elsewhere(player, here, now, routes);
         };
         self.search = None;
+        self.journey = None;
         if matches!(act, Action::Attack(_)) && now < self.loot {
             return None;
         }
@@ -227,7 +253,7 @@ impl Squirrels {
             self.tries = 0;
             self.last = Last::None;
         }
-        if matches!(self.last, Last::Walk(_, to) if player.destination != Some(to)) {
+        if matches!(self.last, Last::Walk(_, to, _) if player.destination != Some(to)) {
             self.tries += REFUSED;
         }
         if self.tries >= TRIES {
@@ -235,14 +261,17 @@ impl Squirrels {
             self.target = None;
             return None;
         }
-        self.tries += 1;
+        let (leg, time) = leg(here, place, player, routes);
+        if leg == place {
+            self.tries += 1;
+        }
         // An action without effect means that the character is not where it
         // seems to be: something stopped it on the way.
         let lost = self.searching || matches!(self.last, Last::Act(_));
         if here.distance(place) > 1 || lost {
             self.searching = false;
-            self.last = Last::Walk(now, place);
-            Some(Action::Walk(place))
+            self.last = Last::Walk(now, leg, time);
+            Some(Action::Walk(leg))
         } else {
             self.last = Last::Act(now + ANSWER);
             if let Action::Attack(squirrel) = act {
@@ -257,9 +286,12 @@ impl Squirrels {
         match self.last {
             Last::None => false,
             Last::Act(until) => now < until,
-            Last::Walk(when, _) => {
+            Last::Walk(when, leg, time) => {
                 let walk = match (player.position, player.destination) {
-                    (Some(from), Some(to)) => from.walk_time(to, player.speed.unwrap_or(SPEED)),
+                    (Some(from), Some(to)) => {
+                        let open = from.walk_time(to, player.speed.unwrap_or(SPEED));
+                        if to == leg { open.max(time) } else { open }
+                    }
                     _ => Duration::ZERO,
                 };
                 now < when + walk + LAG
@@ -267,22 +299,56 @@ impl Squirrels {
         }
     }
 
-    /// After a pause, go back to a place where there were squirrels.
-    fn look_elsewhere(&mut self, player: &Player, here: Point, now: Instant) -> Option<Action> {
+    /// After a pause, go back to a place where there were squirrels, or with a
+    /// known map and no such place, anywhere else.
+    fn look_elsewhere(
+        &mut self,
+        player: &Player,
+        here: Point,
+        now: Instant,
+        routes: Option<&Routes>,
+    ) -> Option<Action> {
         if now < *self.search.get_or_insert_with(|| now + pause()) {
             return None;
         }
-        let away = |place: &Point| SEARCH.contains(&here.distance(*place));
-        let place = self.grounds.remove(self.grounds.iter().position(away)?)?;
-        self.grounds.push_back(place);
-        let walk = here.walk_time(place, player.speed.unwrap_or(SPEED));
-        self.search = Some(now + walk + pause());
+        let away = |place: &Point| match routes {
+            Some(routes) => routes
+                .distance(*place)
+                .is_some_and(|steps| EXPLORE.contains(&steps)),
+            None => SEARCH.contains(&here.distance(*place)),
+        };
+        // A refused leg ends the way.
+        let journey = self
+            .journey
+            .take()
+            .filter(|(end, leg)| end != leg && player.destination == Some(*leg));
+        let place = if let Some((end, _)) = journey {
+            end
+        } else if let Some(known) = self.grounds.iter().position(away) {
+            let place = self.grounds.remove(known)?;
+            self.grounds.push_back(place);
+            place
+        } else {
+            let places: Vec<Point> = routes?.places().filter(away).collect();
+            *places.get(usize::try_from(random()).ok()? % places.len().max(1))?
+        };
+        let (leg, time) = leg(here, place, player, routes);
+        let rest = if leg == place { pause() } else { LAG };
+        self.journey = Some((place, leg));
+        self.search = Some(now + time + rest);
         self.searching = true;
-        Some(Action::Walk(place))
+        Some(Action::Walk(leg))
     }
 
     /// The nearest item, or else the nearest squirrel, and what to do there.
-    fn nearest(&self, world: &World, here: Point, now: Instant) -> Option<(Target, Point, Action)> {
+    /// What has no route to it does not count.
+    fn nearest(
+        &self,
+        world: &World,
+        here: Point,
+        now: Instant,
+        routes: Option<&Routes>,
+    ) -> Option<(Target, Point, Action)> {
         let items = world.items.iter().map(|(&id, item)| {
             let target = Target::Item(id, item.since);
             (target, item.position, Action::PickUp(id))
@@ -292,8 +358,13 @@ impl Squirrels {
             .iter()
             .filter(|(_, being)| being.kind == SQUIRREL)
             .map(|(&id, being)| (Target::Being(id), being.place(now), Action::Attack(id)));
-        let free = |(target, ..): &(Target, Point, Action)| !self.ignored.contains_key(target);
-        let distance = |(_, place, _): &(Target, Point, Action)| here.distance(*place);
+        let distance = |(_, place, _): &(Target, Point, Action)| match routes {
+            Some(routes) => routes.distance(*place),
+            None => Some(here.distance(*place).into()),
+        };
+        let free = |it: &(Target, Point, Action)| {
+            !self.ignored.contains_key(&it.0) && distance(it).is_some()
+        };
         items
             .filter(free)
             .min_by_key(distance)
@@ -301,9 +372,23 @@ impl Squirrels {
     }
 }
 
+/// Where to walk now on the way to a place, and the time until there.
+fn leg(here: Point, to: Point, player: &Player, routes: Option<&Routes>) -> (Point, Duration) {
+    let speed = player.speed.unwrap_or(SPEED);
+    routes
+        .and_then(|routes| {
+            let leg = routes.leg(to, LEG)?;
+            Some((leg, routes.walk_time(leg, speed)?))
+        })
+        .unwrap_or_else(|| (to, here.walk_time(to, speed)))
+}
+
+fn random() -> u64 {
+    RandomState::new().hash_one(())
+}
+
 /// How long to stand still this time.
 fn pause() -> Duration {
     let (least, most) = PAUSE.into_inner();
-    let random = RandomState::new().hash_one(());
-    Duration::from_millis(least + random % (most - least + 1))
+    Duration::from_millis(least + random() % (most - least + 1))
 }
