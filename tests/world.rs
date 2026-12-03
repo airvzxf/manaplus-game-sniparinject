@@ -2,7 +2,7 @@
 //! character kills a squirrel on the map 011-1 of a local server, and picks
 //! up what it drops. The first packet, the map login, is written by hand.
 
-use manaplus_game_sniparinject::{Being, FloorItem, Point, World};
+use manaplus_game_sniparinject::{FloorItem, Point, World};
 use sniparinject::{Event, Settings, parse_packets};
 
 const HUNT: &str = include_str!("data/hunt.txt");
@@ -46,12 +46,10 @@ fn login_tells_who_and_where_the_player_is() {
 #[test]
 fn squirrel_is_seen_until_it_dies() {
     let world = play(|line, _| line.starts_with("node 8900"));
-    let squirrel = Being {
-        kind: 1038,
-        position: Point { x: 55, y: 65 },
-    };
-    assert_eq!(world.beings.get(&SQUIRREL), Some(&squirrel));
-    assert_eq!(world.player.destination, Some(squirrel.position));
+    let squirrel = world.beings[&SQUIRREL];
+    assert_eq!(squirrel.kind, 1038);
+    assert_eq!(squirrel.destination, Point { x: 55, y: 65 });
+    assert_eq!(world.player.destination, Some(squirrel.destination));
 
     let world = play(|line, _| line.starts_with("host 8000c77f8e0601"));
     assert_eq!(world.beings.get(&SQUIRREL), None);
