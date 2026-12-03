@@ -1,5 +1,9 @@
 # Mana Plus - Game
 
+> **For educational purposes.** This project is for learning how network
+> protocols work. Use it only with your own computers, servers and accounts, or
+> with the permission of their owners, and follow the rules of the game.
+
 Intercept and read the network packets to find information about the game, but
 it could be useful for any network sniffer. This project is work in progress.
 Refer to the [To-Do's][todo] list to check what is done and what is coming.
@@ -143,6 +147,9 @@ cargo run --release --bin hunt-squirrels -- local-settings.yml 5 account.json
 ### Example
 
 [![asciicast][ascii-mana-image]][ascii-mana-link]
+
+This is the original recording, from 2021: the Python version of SniParInject,
+written by hand and without artificial intelligence.
 
 ## Settings
 
