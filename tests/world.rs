@@ -64,3 +64,38 @@ fn dropped_items_are_seen_until_they_are_picked_up() {
     assert_eq!(item.position, Point { x: 54, y: 65 });
     assert!(play(|_, _| false).items.is_empty());
 }
+
+#[test]
+fn a_warp_tells_the_map_and_forgets_the_last_one() {
+    let settings = Settings::load(concat!(env!("CARGO_MANIFEST_DIR"), "/src/settings.yml"))
+        .expect("the settings load");
+    // The map, then the place (30, 61). The address of the other server
+    // follows in the second packet.
+    let warp = |id: u8, map: &[u8; 9], rest: &[u8]| {
+        let mut packet = vec![id, 0];
+        packet.extend(map);
+        packet.extend([0; 7]);
+        packet.extend([30, 0, 61, 0]);
+        packet.extend(rest);
+        packet
+    };
+    let packets = [
+        (warp(0x91, b"014-1.gat", &[]), "014-1.gat"),
+        (
+            warp(0x92, b"015-1.gat", &[127, 0, 0, 1, 2, 20]),
+            "015-1.gat",
+        ),
+    ];
+    for (packet, map) in packets {
+        let mut world = play(|_, world| world.items.len() == 2);
+        let parsed = parse_packets(&settings, true, &packet);
+        assert!(parsed.error.is_none(), "{:?}", parsed.error);
+        let [Event::Packet(packet)] = &parsed.events[..] else {
+            panic!("{:?}", parsed.events);
+        };
+        world.apply(packet);
+        assert_eq!(world.map.as_deref(), Some(map));
+        assert_eq!(world.player.place(), Some(Point { x: 30, y: 61 }));
+        assert!(world.beings.is_empty() && world.items.is_empty());
+    }
+}

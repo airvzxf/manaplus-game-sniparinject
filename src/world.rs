@@ -146,8 +146,9 @@ pub struct FloorItem {
 #[derive(Clone, Debug, Default)]
 pub struct World {
     pub player: Player,
-    /// The map where the last warp led, such as `011-1.gat`. The server does
-    /// not tell the one where the character enters the game.
+    /// The map where the last warp led, such as `011-1.gat`. The map server
+    /// does not tell the one where the character enters the game, but the
+    /// character server does: only [`Client`](crate::Client) knows it.
     pub map: Option<String>,
     /// The beings in sight, by id.
     pub beings: BTreeMap<u32, Being>,

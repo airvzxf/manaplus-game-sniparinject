@@ -30,6 +30,19 @@ impl Walls {
         Self::parse(&bytes).ok_or_else(|| format!("{} is not a map.", path.display()))
     }
 
+    /// Read the map with this name, such as `011-1.gat`, from the folder of
+    /// another one.
+    ///
+    /// # Errors
+    ///
+    /// The file can not be read, or it is not a map.
+    pub fn load_beside(other: &Path, name: &str) -> Result<Self, String> {
+        let file = Path::new(name)
+            .file_name()
+            .ok_or_else(|| format!("{name:?} is not the name of a map."))?;
+        Self::load(&other.with_file_name(file).with_extension("wlk"))
+    }
+
     /// Read the width and the height, then one byte for each tile: its lowest
     /// bit is a wall.
     #[must_use]

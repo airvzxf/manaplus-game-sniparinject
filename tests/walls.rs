@@ -47,6 +47,24 @@ fn a_file_that_is_not_a_map_is_an_error() {
 }
 
 #[test]
+fn a_warp_loads_the_map_from_the_same_folder() {
+    let folder = std::env::temp_dir().join(format!("walls-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("a folder");
+    std::fs::write(folder.join("014-1.wlk"), [1, 0, 1, 0, 0]).expect("a file");
+    let first = folder.join("011-1.wlk");
+    let next = Walls::load_beside(&first, "014-1.gat");
+    let missing = Walls::load_beside(&first, "015-1.gat");
+    let nameless = Walls::load_beside(&first, "..");
+    std::fs::remove_dir_all(&folder).expect("the folder is there");
+
+    let next = next.expect("the map");
+    assert!(next.routes(Point { x: 0, y: 0 }).is_some());
+    let error = missing.expect_err("no file");
+    assert!(error.contains("015-1.wlk"), "{error}");
+    assert!(nameless.is_err());
+}
+
+#[test]
 fn the_route_goes_around_the_wall() {
     let walls = walls(true);
     let routes = walls.routes(HERE).expect("a free tile");

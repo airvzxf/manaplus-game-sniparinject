@@ -152,6 +152,11 @@ With `--map` and the `.wlk` file of the map where the character is, from the
 and explores the map when there are no squirrels in sight. The files of the
 other maps are read from the same folder when the character warps.
 
+With ManaPlus, the map server does not tell the first map: if the character is
+on a wall of the file, the hunt warns and goes on without the walls, but it can
+not notice every wrong map. Without ManaPlus (see below), it always knows the
+map.
+
 ```bash
 cargo run --release --bin hunt-squirrels -- --map data/011-1.wlk local-settings.yml 5
 ```
