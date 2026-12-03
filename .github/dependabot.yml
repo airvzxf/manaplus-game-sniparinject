@@ -13,3 +13,13 @@ updates:
     commit-message:
       prefix: "ci"
     labels: ["dependencies", "ci"]
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      cargo:
+        patterns: ["*"]
+    commit-message:
+      prefix: "build"
+    labels: ["dependencies"]

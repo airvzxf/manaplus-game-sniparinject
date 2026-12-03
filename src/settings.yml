@@ -513,6 +513,15 @@ Game:
             size: 4
             output:
               type: hex
+      0x8e:
+        title: Player chat
+        variable_length: Yes
+        structs:
+          - name: Text
+            type: chars
+            size: rest
+            output:
+              type: text
       0x91:
         title: Player warp
         structs:
@@ -538,6 +547,31 @@ Game:
             size: 24
             output:
               type: text
+      0x9d:
+        title: Item on the floor
+        structs:
+          - name: Object
+            type: unsigned int
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Item ID
+            type: unsigned short
+            output:
+              type: hex
+              auto_zero_fill: Yes
+          - name: Identified
+            type: unsigned char
+          - name: X
+            type: unsigned short
+          - name: Y
+            type: unsigned short
+          - name: Amount
+            type: unsigned short
+          - name: Sub X
+            type: signed char
+          - name: Sub Y
+            type: signed char
       0x9e:
         title: Item dropped
         structs:
@@ -679,6 +713,63 @@ Game:
             size: rest
             output:
               type: text
+      0xbd:
+        title: Player stats
+        structs:
+          - name: Status points
+            type: unsigned short
+          - name: STR
+            type: unsigned char
+          - name: STR raise cost
+            type: unsigned char
+          - name: AGI
+            type: unsigned char
+          - name: AGI raise cost
+            type: unsigned char
+          - name: VIT
+            type: unsigned char
+          - name: VIT raise cost
+            type: unsigned char
+          - name: INT
+            type: unsigned char
+          - name: INT raise cost
+            type: unsigned char
+          - name: DEX
+            type: unsigned char
+          - name: DEX raise cost
+            type: unsigned char
+          - name: LUK
+            type: unsigned char
+          - name: LUK raise cost
+            type: unsigned char
+          - name: ATK
+            type: unsigned short
+          - name: ATK mod
+            type: unsigned short
+          - name: MATK
+            type: unsigned short
+          - name: MATK mod
+            type: unsigned short
+          - name: DEF
+            type: unsigned short
+          - name: DEF mod
+            type: unsigned short
+          - name: MDEF
+            type: unsigned short
+          - name: MDEF mod
+            type: unsigned short
+          - name: Hit
+            type: unsigned short
+          - name: Flee
+            type: unsigned short
+          - name: Flee mod
+            type: unsigned short
+          - name: Critical
+            type: unsigned short
+          - name: Karma
+            type: unsigned short
+          - name: Manner
+            type: unsigned short
       0xc0:
         title: Communicate with the node [0xc0]
         structs:
@@ -725,6 +816,9 @@ Game:
             type: unsigned char
             reference:
               0x0: 'Ok'
+      0x10f:
+        title: Player skills
+        variable_length: Yes
       0x119:
         title: Status change
         structs:
@@ -752,6 +846,23 @@ Game:
             output:
               type: hex
               auto_zero_fill: Yes
+      0x13a:
+        title: Player attack range
+        structs:
+          - name: Range
+            type: unsigned short
+      0x141:
+        title: Stat update 3
+        structs:
+          - name: Type
+            type: unsigned short
+            reference: *host_stat_types
+          - name: Zero
+            type: unsigned short
+          - name: Base
+            type: int
+          - name: Bonus
+            type: int
       0x195:
         title: Guild and party info
         structs:
@@ -1198,6 +1309,18 @@ Game:
             type: short
           - name: Y
             type: short
+      0x215:
+        title: Quest variables
+        variable_length: Yes
+        structs:
+          - name: Variables
+            type: repeat
+            size: rest
+            structs:
+              - name: Variable
+                type: unsigned short
+              - name: Value
+                type: unsigned int
       0x228:
         title: NPC dialog title
         variable_length: Yes
