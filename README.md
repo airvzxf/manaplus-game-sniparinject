@@ -120,6 +120,17 @@ Start ManaPlus after the proxy. The keys in `settings.yml`:
 Every line, with the date and time, is also written to `src/packets.log`
 (`Display.log_file`).
 
+### Rust crate: the state of the game
+
+The crate of this repository follows the game from the packets that the
+proxy reads: where the character is, its HP, and the monsters and the items
+in sight. `World` gets the events of a [sniparinject][sniparinject-github]
+`Hook`.
+
+```bash
+cargo test
+```
+
 ### Example
 
 [![asciicast][ascii-mana-image]][ascii-mana-link]
