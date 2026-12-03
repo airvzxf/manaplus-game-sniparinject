@@ -2,10 +2,6 @@
 
 ❤ Contributions of this project are always welcome!
 
-Hi, all. I don't have a lot to say because this is a `Pre-alpha` version. I'll
-update this document when this application releases on version 3.x.x or 5.x.x,
-other option is if the community grow up then this document will be necessary.
-
 ## GitHub steps
 
 Follow this simple steps to start the adventure:
@@ -25,14 +21,10 @@ Follow this simple steps to start the adventure:
 - Optional, we can have a Google meeting to discuss the changes, also we can
   share the screen.
 
-## Versioning and releases
+## Versions and pull requests
 
-- Version nomenclature `v1.2.20210809.9ee26d8`, this is the description for
-  each `vMajorVersion.MinorVersion.Date.CommitID`.
-- Each developer works on his own fork.
-- Create a merge request directly to `main` branch.
-- If this project grows, I'll create the branches `dev` -> `beta` ->
-  `main`.
+- This project has no releases: use the `main` branch.
+- Fork the project and open the pull request against `main`.
 
 ## Contact
 
@@ -40,14 +32,6 @@ It will be a good idea to create a Slack channel or use other platform, but
 this project is very small. My personal email is `israel.alberto.rv@gmail.com`.
 
 ## Build the application
-
-For developers, it has two options for build the code: Docker or locally.
-
-### Docker
-
-This section is coming soon.
-
-### Local
 
 It needs Rust and the `libpcap` development files.
 
