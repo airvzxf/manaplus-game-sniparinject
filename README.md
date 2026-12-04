@@ -9,6 +9,8 @@
 > every packet, and encrypt it again to change it. Without the source code of
 > the game or access to the server, that can be almost impossible.
 
+[![Watch the video: I can see everything this game says][video-image]][video-link]
+
 Intercept and read the network packets to find information about the game, but
 it could be useful for any network sniffer. This project is work in progress.
 Refer to the [To-Do's][todo] list to check what is done and what is coming.
@@ -172,6 +174,10 @@ Enjoy!
 [todo]: ./TODO.md
 
 [sniparinject-install]: https://github.com/airvzxf/sniparinject/blob/main/README.md#run-it
+
+[video-image]: https://img.youtube.com/vi/nect82AEQdc/maxresdefault.jpg
+
+[video-link]: https://youtu.be/nect82AEQdc
 
 [ascii-mana-image]: docs/images/asciinema-mana-plus.png
 
