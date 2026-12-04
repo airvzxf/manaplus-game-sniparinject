@@ -36,14 +36,14 @@ this project is very small. My personal email is `israel.alberto.rv@gmail.com`.
 It needs Rust and the `libpcap` development files.
 
 ```bash
-git clone https://github.com/airvzxf/manaplus-game-sniparinject.git
-cd manaplus-game-sniparinject || exit 123
+git clone https://github.com/airvzxf/sniparinject-game-manaplus.git
+cd sniparinject-game-manaplus || exit 123
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-[new-issue]: https://github.com/airvzxf/manaplus-game-sniparinject/issues/new
+[new-issue]: https://github.com/airvzxf/sniparinject-game-manaplus/issues/new
 
 [fork-a-repo]: https://help.github.com/articles/fork-a-repo/
 

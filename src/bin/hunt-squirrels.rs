@@ -9,11 +9,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use manaplus_game_sniparinject::{Action, Client, Player, Servers, Squirrels, Stop, Walls, World};
 use sniparinject::inject::Side;
 use sniparinject::packet::Event;
 use sniparinject::proxy::{Hook, Injector, Payload, Proxy, Seen};
 use sniparinject::{Settings, Value, validate_settings};
+use sniparinject_game_manaplus::{Action, Client, Player, Servers, Squirrels, Stop, Walls, World};
 
 const USAGE: &str = "usage: hunt-squirrels [--map file.wlk] settings [minutes [account]]";
 /// The minutes of a hunt, unless the command line tells them.

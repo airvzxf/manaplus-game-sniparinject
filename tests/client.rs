@@ -4,8 +4,8 @@ use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::thread::{self, JoinHandle};
 
-use manaplus_game_sniparinject::{Client, Point, Servers};
 use sniparinject::Settings;
+use sniparinject_game_manaplus::{Client, Point, Servers};
 
 /// A server that waits for each request, and then sends its answer.
 fn server(steps: Vec<(Vec<u8>, Vec<u8>)>) -> (SocketAddr, JoinHandle<TcpStream>) {

@@ -347,13 +347,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
-name = "manaplus-game-sniparinject"
-version = "1.0.0"
-dependencies = [
- "sniparinject",
-]
-
-[[package]]
 name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -548,6 +541,13 @@ dependencies = [
  "serde_json",
  "tokio",
  "yaml-rust2",
+]
+
+[[package]]
+name = "sniparinject-game-manaplus"
+version = "1.0.0"
+dependencies = [
+ "sniparinject",
 ]
 
 [[package]]

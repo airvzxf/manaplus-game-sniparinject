@@ -2,8 +2,8 @@
 //! character kills a squirrel on the map 011-1 of a local server, and picks
 //! up what it drops. The first packet, the map login, is written by hand.
 
-use manaplus_game_sniparinject::{Point, World};
 use sniparinject::{Event, Settings, parse_packets};
+use sniparinject_game_manaplus::{Point, World};
 
 const HUNT: &str = include_str!("data/hunt.txt");
 const SQUIRREL: u32 = 110_002_119;
