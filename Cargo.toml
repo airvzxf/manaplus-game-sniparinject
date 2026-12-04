@@ -1,11 +1,11 @@
 [package]
-name = "manaplus-game-sniparinject"
+name = "sniparinject-game-manaplus"
 version = "1.0.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Follow the state of a ManaPlus game from its network packets."
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/airvzxf/manaplus-game-sniparinject"
+repository = "https://github.com/airvzxf/sniparinject-game-manaplus"
 publish = false
 
 [dependencies]

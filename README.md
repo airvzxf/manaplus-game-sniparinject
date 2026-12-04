@@ -21,8 +21,8 @@ Install the `sniparinject` command, version 2 or newer: its [read me
 file][sniparinject-install] tells how. Then get the settings of the game:
 
 ```bash
-git clone https://github.com/airvzxf/manaplus-game-sniparinject.git
-cd manaplus-game-sniparinject || exit 123
+git clone https://github.com/airvzxf/sniparinject-game-manaplus.git
+cd sniparinject-game-manaplus || exit 123
 sniparinject --check src/settings.yml
 ```
 

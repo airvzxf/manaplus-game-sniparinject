@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use manaplus_game_sniparinject::{Action, Being, FloorItem, Point, Squirrels, Stop, World};
+use sniparinject_game_manaplus::{Action, Being, FloorItem, Point, Squirrels, Stop, World};
 
 const SQUIRREL: u32 = 110_002_119;
 const FAR: Point = Point { x: 55, y: 65 };

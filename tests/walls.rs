@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use manaplus_game_sniparinject::{Action, Being, Point, Squirrels, Walls, World};
+use sniparinject_game_manaplus::{Action, Being, Point, Squirrels, Walls, World};
 
 /// A map of 40x20 with a wall at x = 20, open only in its last row.
 fn walls(open: bool) -> Walls {
